@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useApp } from "@/lib/context";
-import { extractCncData } from "@/lib/ocr";
+import { extractCncData, preparePhoto } from "@/lib/ocr";
 import {
   Camera, CheckCircle, Clock, RotateCcw, Upload, Loader2,
   FileText, Gauge, Zap, Monitor, AlertOctagon, Save, TrendingUp,
@@ -56,6 +56,7 @@ export default function CapturePage() {
   const [selectedMachine, setSelectedMachine] = useState("");
   const [captureImage, setCaptureImage] = useState<string | null>(null);
   const [ocrResult, setOcrResult] = useState<ReturnType<typeof emptyOcr> | null>(null);
+  const [ocrError, setOcrError] = useState<string | null>(null);
   const [ocrProgress, setOcrProgress] = useState(0);
   const [step, setStep] = useState<"select" | "capture" | "processing" | "review" | "done">("select");
   const [capturedAt, setCapturedAt] = useState<Date | null>(null);
@@ -110,21 +111,33 @@ export default function CapturePage() {
     const now = new Date();
     setCapturedAt(now);
 
-    const reader = new FileReader();
-    reader.onload = (ev) => setCaptureImage(ev.target?.result as string);
-    reader.readAsDataURL(file);
-
-    setStep("processing");
+    e.target.value = "";
+    setCaptureImage(null);
+    setOcrError(null);
     setOcrProgress(0);
+    setStep("processing");
 
     try {
-      const result = await extractCncData(file, (p) => setOcrProgress(p));
-      setOcrResult(result);
+      const photo = await preparePhoto(file);
+      setCaptureImage(photo);
+      await analyzePhoto(photo);
     } catch {
+      alert("This photo could not be opened. Please take it again.");
+      setStep("capture");
+    }
+  };
+
+  const analyzePhoto = async (photo: string) => {
+    setOcrError(null);
+    setOcrProgress(0);
+    setStep("processing");
+    try {
+      setOcrResult(await extractCncData(photo, (p) => setOcrProgress(p)));
+    } catch (err) {
       setOcrResult(emptyOcr());
+      setOcrError(err instanceof Error ? err.message : "Photo reading failed");
     }
     setStep("review");
-    e.target.value = "";
   };
 
   const handleSave = async () => {
@@ -169,6 +182,7 @@ export default function CapturePage() {
     setSelectedMachine("");
     setCaptureImage(null);
     setOcrResult(null);
+    setOcrError(null);
     setOcrProgress(0);
     setCapturedAt(null);
     setStep("select");
@@ -435,7 +449,22 @@ export default function CapturePage() {
               )}
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
+            {ocrError && (
+              <div role="alert" className="flex items-start gap-3 p-4 bg-red-50 border-2 border-red-400 rounded-xl">
+                <XCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
+                <div className="flex-1 text-sm">
+                  <p className="font-bold text-red-700">Photo reading failed</p>
+                  <p className="text-red-600 mt-0.5">{ocrError}</p>
+                  {captureImage && (
+                    <button onClick={() => analyzePhoto(captureImage)} className="mt-2 font-semibold text-red-700 underline">
+                      Try again with this photo
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!ocrError && <div className="bg-white rounded-xl border border-gray-200 p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-gray-900">AI Extracted Data</h3>
                 <span className={`text-xs font-medium px-2 py-1 rounded-full ${
@@ -561,7 +590,7 @@ export default function CapturePage() {
                   <p className="mt-2 p-3 bg-gray-50 rounded-lg text-gray-600">{ocrResult.confidenceNotes}</p>
                 </details>
               )}
-            </div>
+            </div>}
 
             {selectedMachine && (
               <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
@@ -583,7 +612,7 @@ export default function CapturePage() {
               className="w-full px-4 py-3 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              {saving ? "Saving..." : "Save Entry"}
+              {saving ? "Saving..." : ocrError ? "Save photo without readings" : "Save Entry"}
             </button>
 
             <button

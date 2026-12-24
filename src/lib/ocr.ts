@@ -30,36 +30,20 @@ export interface OcrResult {
 }
 
 /**
- * Extract data from a CNC machine display photo using Claude Vision API.
- * Sends the image to our API route which uses Claude to:
- * 1. Detect the screen area in the photo
- * 2. Read all display data intelligently
- * 3. Return structured production data
+ * Extract data from a CNC machine display photo (a data URL, see preparePhoto).
+ * Sends it to our API route, which asks Gemini to read the screen.
  */
 export async function extractCncData(
-  imageSource: string | File,
+  photo: string,
   onProgress?: (progress: number) => void
 ): Promise<OcrResult> {
-  onProgress?.(10);
-
-  // Convert File to base64 if needed
-  let base64Image: string;
-  let mimeType = "image/png";
-
-  if (imageSource instanceof File) {
-    mimeType = imageSource.type || "image/png";
-    base64Image = await fileToBase64(imageSource);
-  } else {
-    base64Image = imageSource;
-  }
-
   onProgress?.(30);
 
   // Call our API route
   const response = await fetch("/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image: base64Image, mimeType }),
+    body: JSON.stringify({ image: photo }),
   });
 
   onProgress?.(80);
@@ -103,6 +87,35 @@ export async function extractCncData(
     confidence: data.display_readable ? 95 : 40,
     confidenceNotes: data.confidence_notes ?? "",
   };
+}
+
+const MAX_PHOTO_SIDE = 2000;
+
+/**
+ * Shrink a photo to a JPEG data URL. Vercel rejects request bodies over ~4.5 MB,
+ * which full-size phone photos exceed. Falls back to the original file if the
+ * browser can't decode it.
+ */
+export async function preparePhoto(file: File): Promise<string> {
+  const original = await fileToBase64(file);
+  try {
+    const img = new Image();
+    img.src = original;
+    await img.decode();
+    const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return original;
+    ctx.fillStyle = "#fff"; // JPEG has no transparency
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const shrunk = canvas.toDataURL("image/jpeg", 0.85);
+    return shrunk.startsWith("data:image/jpeg") ? shrunk : original;
+  } catch {
+    return original;
+  }
 }
 
 function fileToBase64(file: File): Promise<string> {
