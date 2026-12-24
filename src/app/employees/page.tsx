@@ -46,16 +46,16 @@ export default function EmployeesPage() {
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Employee Management</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Employee Management</h1>
           <p className="text-gray-500 mt-1">Manage operators and assignments</p>
         </div>
-        <button onClick={openAdd} className="inline-flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg font-medium hover:bg-primary-700 transition-colors text-sm">
+        <button onClick={openAdd} className="inline-flex items-center justify-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg font-medium hover:bg-primary-700 transition-colors text-sm">
           <Plus className="w-4 h-4" /> Add Employee
         </button>
       </div>
 
       {/* Desktop Table */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden hidden md:block">
+      <div className="card overflow-hidden hidden md:block">
         <table className="w-full">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
@@ -77,23 +77,22 @@ export default function EmployeesPage() {
                       </div>
                       <div>
                         <p className="font-semibold text-gray-900">{emp.name}</p>
-                        <p className="text-xs text-gray-500">ID: {emp.id}</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-5 py-4">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                      {emp.email && <div className="flex items-center gap-1.5 text-sm text-gray-600">
                         <Mail className="w-3.5 h-3.5" /> {emp.email}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                      </div>}
+                      {emp.phone && <div className="flex items-center gap-1.5 text-sm text-gray-600">
                         <Phone className="w-3.5 h-3.5" /> {emp.phone}
-                      </div>
+                      </div>}
                     </div>
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700">
+                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700">
                         {assignedMachines.length} machine{assignedMachines.length !== 1 ? "s" : ""}
                       </span>
                       <span className="text-sm text-gray-500">
@@ -126,26 +125,25 @@ export default function EmployeesPage() {
         {employees.map((emp) => {
           const assignedMachines = machines.filter((m) => m.operatorId === emp.id);
           return (
-            <div key={emp.id} className="bg-white rounded-xl border border-gray-200 p-4">
+            <div key={emp.id} className="card p-4">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 bg-primary-50 rounded-full flex items-center justify-center text-sm font-semibold text-primary-600">
                   {emp.name.charAt(0)}
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">{emp.name}</p>
-                  <p className="text-xs text-gray-500">ID: {emp.id}</p>
                 </div>
               </div>
               <div className="space-y-1.5 text-sm mb-3">
-                <div className="flex items-center gap-1.5 text-gray-600">
+                {emp.email && <div className="flex items-center gap-1.5 text-gray-600">
                   <Mail className="w-3.5 h-3.5" /> {emp.email}
-                </div>
-                <div className="flex items-center gap-1.5 text-gray-600">
+                </div>}
+                {emp.phone && <div className="flex items-center gap-1.5 text-gray-600">
                   <Phone className="w-3.5 h-3.5" /> {emp.phone}
-                </div>
+                </div>}
               </div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700">
+                <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700">
                   {assignedMachines.length} machine{assignedMachines.length !== 1 ? "s" : ""}
                 </span>
                 <span className="text-sm text-gray-500">{assignedMachines.map((m) => m.name).join(", ")}</span>

@@ -10,14 +10,21 @@ const geistSans = localFont({
   weight: "100 900",
 });
 
+const geistMono = localFont({
+  src: "./fonts/GeistMonoVF.woff",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+});
+
 export const metadata: Metadata = {
-  title: "Smart CNC Capture - CNC ERP",
+  title: "Smart CNC Capture | Codelix",
   description: "Smart CNC Capture - CNC Production Management System",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: "#080d19",
   viewportFit: "cover",
 };
 
@@ -28,7 +35,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} font-sans antialiased`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         <AppProvider>
           <AppShell>{children}</AppShell>
         </AppProvider>

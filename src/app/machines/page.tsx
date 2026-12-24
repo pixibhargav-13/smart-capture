@@ -80,16 +80,16 @@ export default function MachinesPage() {
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Machine Management</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Machine Management</h1>
           <p className="text-gray-500 mt-1">Configure and manage CNC machines</p>
         </div>
-        <button onClick={openAdd} className="inline-flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg font-medium hover:bg-primary-700 transition-colors text-sm">
+        <button onClick={openAdd} className="inline-flex items-center justify-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg font-medium hover:bg-primary-700 transition-colors text-sm">
           <Plus className="w-4 h-4" /> Add Machine
         </button>
       </div>
 
       {/* Filter */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="card p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="text-sm text-gray-500 font-medium">Filter by Location:</span>
           <select
@@ -107,13 +107,13 @@ export default function MachinesPage() {
       </div>
 
       {/* Machine Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="stagger grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {filtered.map((machine) => {
           const colors = statusColors[machine.status];
           const operator = getEmployeeById(machine.operatorId);
           const location = getLocationById(machine.locationId);
           return (
-            <div key={machine.id} className="bg-white rounded-xl border border-gray-200 p-5">
+            <div key={machine.id} className="card p-5">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center">

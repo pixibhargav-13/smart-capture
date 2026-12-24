@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from "react";
 import { useApp } from "@/lib/context";
+import BarChart from "@/components/BarChart";
+import CountUp from "@/components/CountUp";
 import { BarChart3, TrendingUp, Clock, Activity, ChevronDown } from "lucide-react";
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -17,70 +19,6 @@ function pcsPerHour(cycleTimeSeconds: number | null, partsCount: number | null, 
 // Date-range filter helper — returns entries within last N hours
 function withinHours(isoDate: string, hours: number): boolean {
   return Date.now() - new Date(isoDate).getTime() <= hours * 3_600_000;
-}
-
-// SVG bar chart — pure, no external libs
-interface BarChartProps {
-  data: { label: string; value: number; sub?: string }[];
-  color: string;
-  unit: string;
-  height?: number;
-}
-function BarChart({ data, color, unit, height = 180 }: BarChartProps) {
-  if (data.length === 0) return <p className="text-sm text-gray-400 py-6 text-center">No data yet</p>;
-  const max = Math.max(...data.map((d) => d.value), 1);
-  const barW = Math.min(48, Math.floor(560 / data.length) - 8);
-
-  return (
-    <div className="overflow-x-auto">
-      <svg
-        viewBox={`0 0 ${Math.max(560, data.length * (barW + 12))} ${height + 60}`}
-        className="w-full"
-        style={{ minWidth: data.length * (barW + 12) }}
-      >
-        {/* y-axis grid lines */}
-        {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
-          const y = (height - 10) * (1 - frac) + 5;
-          const val = Math.round(max * frac);
-          return (
-            <g key={frac}>
-              <line x1={36} x2="100%" y1={y} y2={y} stroke="#f0f0f0" strokeWidth={1} />
-              <text x={32} y={y + 4} textAnchor="end" fontSize={9} fill="#aaa">{val}</text>
-            </g>
-          );
-        })}
-
-        {/* bars */}
-        {data.map((d, i) => {
-          const barH = Math.max(4, ((d.value / max) * (height - 16)));
-          const x = 42 + i * (barW + 10);
-          const y = height - barH - 10;
-          const mid = x + barW / 2;
-          return (
-            <g key={d.label}>
-              <rect x={x} y={y} width={barW} height={barH} rx={4} fill={color} opacity={0.85} />
-              {/* value label on top */}
-              <text x={mid} y={y - 4} textAnchor="middle" fontSize={10} fontWeight="bold" fill="#374151">
-                {d.value}
-              </text>
-              {/* x label */}
-              <text x={mid} y={height + 10} textAnchor="middle" fontSize={10} fill="#6b7280" fontWeight="600">
-                {d.label.length > 8 ? d.label.slice(0, 8) + "…" : d.label}
-              </text>
-              {d.sub && (
-                <text x={mid} y={height + 22} textAnchor="middle" fontSize={8} fill="#9ca3af">
-                  {d.sub}
-                </text>
-              )}
-            </g>
-          );
-        })}
-
-        {/* unit label */}
-        <text x={36} y={height + 48} fontSize={9} fill="#9ca3af" fontStyle="italic">{unit}</text>
-      </svg>
-    </div>
-  );
 }
 
 // Trend sparkline — last N entries for a single entity
@@ -99,7 +37,7 @@ function Sparkline({ values, color }: SparklineProps) {
   }).join(" ");
   return (
     <svg width={w} height={h} className="inline-block">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+      <polyline className="draw" pathLength={1} points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
     </svg>
   );
 }
@@ -186,30 +124,30 @@ export default function ChartsPage() {
   return (
     <div>
       <div className="mb-4 hidden sm:block">
-        <h1 className="text-2xl font-bold text-gray-900">Production Charts</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Production Charts</h1>
         <p className="text-gray-500 mt-1">pcs/hour performance by machine and employee</p>
       </div>
 
       {/* KPI row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+      <div className="stagger grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Total Parts</p>
-          <p className="text-2xl font-bold text-gray-900">{totalParts.toLocaleString()}</p>
+          <p className="text-2xl font-semibold tracking-tight text-gray-900"><CountUp value={totalParts} /></p>
           <p className="text-xs text-gray-400 mt-0.5">in selected range</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Avg pcs/hr</p>
-          <p className="text-2xl font-bold text-primary-600">{avgRate > 0 ? avgRate : "—"}</p>
+          <p className="text-2xl font-bold text-primary-600"><CountUp value={avgRate > 0 ? avgRate : "—"} /></p>
           <p className="text-xs text-gray-400 mt-0.5">across active {tab}s</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Top {tab === "machine" ? "Machine" : "Operator"}</p>
           <p className="text-lg font-bold text-green-700 truncate">{topPerformer?.label ?? "—"}</p>
           <p className="text-xs text-gray-400 mt-0.5">{topPerformer ? `${topPerformer.value} pcs/hr` : "no data"}</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Captures</p>
-          <p className="text-2xl font-bold text-gray-900">{filtered.length}</p>
+          <p className="text-2xl font-semibold tracking-tight text-gray-900"><CountUp value={filtered.length} /></p>
           <p className="text-xs text-gray-400 mt-0.5">photos analyzed</p>
         </div>
       </div>
@@ -249,26 +187,22 @@ export default function ChartsPage() {
       </div>
 
       {/* Main bar chart */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-5">
+      <div className="card p-5 mb-5">
         <div className="flex items-center gap-2 mb-4">
           <BarChart3 className="w-5 h-5 text-primary-600" />
           <h2 className="font-bold text-gray-900">
             {tab === "machine" ? "Machine Output" : "Employee Output"} — pcs / hour
           </h2>
         </div>
-        <BarChart
-          data={chartData.map((d) => ({ label: d.label, value: d.value, sub: d.sub }))}
-          color={tab === "machine" ? "#6366f1" : "#10b981"}
-          unit="pcs/hour (calculated from cycle time or capture rate)"
-          height={200}
-        />
+        <BarChart key={tab} bars={chartData} color={tab === "machine" ? "#3e7dfc" : "#22c1dc"} />
+        <p className="mt-4 text-xs text-gray-400">Calculated from cycle time, or from the capture rate when no cycle time was read.</p>
       </div>
 
       {/* Detail cards */}
       {chartData.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {chartData.map((d) => (
-            <div key={d.id} className="bg-white rounded-xl border border-gray-200 p-4">
+            <div key={d.id} className="card p-4">
               <div className="flex items-start justify-between mb-3">
                 <div>
                   <p className="font-bold text-gray-900">{d.label}</p>
@@ -290,7 +224,7 @@ export default function ChartsPage() {
                   <span className="text-xs text-gray-400">Trend</span>
                   <Sparkline
                     values={d.trend}
-                    color={tab === "machine" ? "#6366f1" : "#10b981"}
+                    color={tab === "machine" ? "#3e7dfc" : "#22c1dc"}
                   />
                   {d.trend.length >= 2 && (() => {
                     const delta = d.trend[d.trend.length - 1] - d.trend[0];
@@ -308,7 +242,7 @@ export default function ChartsPage() {
       )}
 
       {chartData.length === 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
+        <div className="card p-12 text-center text-gray-400">
           <Activity className="w-10 h-10 mx-auto mb-3 opacity-40" />
           <p className="font-medium">No production data in this time range</p>
           <p className="text-sm mt-1">Capture some CNC photos to see charts here</p>

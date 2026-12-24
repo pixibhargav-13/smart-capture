@@ -43,15 +43,15 @@ export default function SettingsPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Settings</h1>
         <p className="text-gray-500 mt-1">Configure system preferences</p>
       </div>
 
       <div className="max-w-2xl space-y-6">
         {/* Company Name */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="card p-5">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center">
+            <div className="w-10 h-10 bg-primary-50 rounded-lg shrink-0 flex items-center justify-center">
               <Building2 className="w-5 h-5 text-primary-600" />
             </div>
             <div>
@@ -67,9 +67,9 @@ export default function SettingsPage() {
         </div>
 
         {/* Capture Interval */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="card p-5">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center">
+            <div className="w-10 h-10 bg-primary-50 rounded-lg shrink-0 flex items-center justify-center">
               <Clock className="w-5 h-5 text-primary-600" />
             </div>
             <div>
@@ -111,9 +111,9 @@ export default function SettingsPage() {
         </div>
 
         {/* Capture Window Duration */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="card p-5">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center">
+            <div className="w-10 h-10 bg-orange-50 rounded-lg shrink-0 flex items-center justify-center">
               <Clock className="w-5 h-5 text-orange-500" />
             </div>
             <div>

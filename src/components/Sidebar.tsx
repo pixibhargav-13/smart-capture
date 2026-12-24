@@ -6,9 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { useApp } from "@/lib/context";
 import Modal from "@/components/Modal";
+import CodelixMark from "@/components/CodelixMark";
 import {
-  LayoutDashboard, Settings as SettingsIcon, MapPin, Users, BarChart3, X, Camera, LogOut, Clock as ClockIcon, Bell,
-  LineChart, CalendarCheck, AlertTriangle, Play, RotateCcw, Square
+  LayoutDashboard, Settings as SettingsIcon, MapPin, Users, BarChart3, X, Camera, Clock as ClockIcon,
+  LineChart, CalendarCheck, Play, RotateCcw, Square
 } from "lucide-react";
 import {
   isWindowOpen, secondsInWindow, secondsUntilNextSlot,
@@ -120,15 +121,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed top-0 left-0 z-50 h-full w-64 bg-white border-r border-gray-200 flex flex-col transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-50 h-full w-64 bg-[#0a1120] border-r border-gray-200 flex flex-col transition-transform duration-300 lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Logo */}
         <div className="flex items-center justify-between px-5 py-5 border-b border-gray-100">
-          <Link href="/" className="flex items-center gap-2.5" onClick={onClose}>
-            <Image src="/logo.svg" alt="Smart CNC Capture" width={48} height={48} className="rounded-lg object-contain" />
-            <span className="font-bold text-[15px] text-gray-900">Smart CNC Capture</span>
+          <Link href="/" className="block" onClick={onClose}>
+            <Image src="/codelix-logo-white.svg" alt="Codelix IT Solutions Pvt. Ltd." width={144} height={56} priority />
+            <span className="mt-2 block text-sm font-medium text-gray-600">Smart CNC Capture</span>
           </Link>
           <button onClick={onClose} className="lg:hidden p-1 hover:bg-gray-100 rounded">
             <X className="w-5 h-5" />
@@ -138,31 +139,31 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Capture Window Timer */}
         {timerMode === "open" ? (
           // ── WINDOW IS OPEN ──────────────────────────────────────────────
-          <div className="mx-4 mt-5 mb-1 bg-red-50 border-2 border-red-400 rounded-xl p-4 relative overflow-hidden animate-pulse-border">
+          <div className="mx-4 mt-5 mb-1 bg-primary-100 border border-primary-400 rounded-xl p-4 relative overflow-hidden">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> Capture Now!
+              <span className="text-xs font-semibold text-primary-700 flex items-center gap-1">
+                Capture window open
                 {demoActive && <span className="ml-1 px-1.5 py-0.5 bg-yellow-400 text-yellow-900 text-[9px] rounded-full font-bold">DEMO</span>}
               </span>
-              <span className="w-2 h-2 bg-red-500 rounded-full animate-ping" />
+              <span className="w-2 h-2 bg-primary-400 rounded-full animate-ping" />
             </div>
-            <div className="text-3xl font-mono font-bold text-red-700 tracking-tight">{formatTime(timeLeft)}</div>
-            <p className="text-[10px] text-red-500 mt-1 font-medium">
-              Window closes — {windowMin}m slot open
+            <div className="text-3xl font-mono font-semibold text-gray-900 tracking-tight tabular-nums">{formatTime(timeLeft)}</div>
+            <p className="text-xs text-primary-700 mt-1">
+              until this {windowMin} min window closes
             </p>
           </div>
         ) : (
           // ── WAITING FOR NEXT SLOT ────────────────────────────────────────
           <div className="mx-4 mt-5 mb-1 bg-gray-50 border border-gray-200 rounded-xl p-4 relative overflow-hidden shadow-inner">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                Next Slot Opens
+              <span className="text-xs font-medium text-gray-500">
+                Next slot opens in
                 {demoActive && <span className="ml-1 px-1.5 py-0.5 bg-yellow-400 text-yellow-900 text-[9px] rounded-full font-bold">DEMO</span>}
               </span>
               <ClockIcon className="w-3.5 h-3.5 text-primary-500" />
             </div>
-            <div className="text-3xl font-mono font-bold text-gray-900 tracking-tight">{formatTime(timeLeft)}</div>
-            <p className="text-[10px] text-gray-400 mt-1">
+            <div className="text-3xl font-mono font-semibold text-gray-900 tracking-tight tabular-nums">{formatTime(timeLeft)}</div>
+            <p className="text-xs text-gray-400 mt-1">
               Every {intervalMin}m · {windowMin}m window
             </p>
           </div>
@@ -172,7 +173,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="mx-4 mt-2 mb-1 flex gap-1.5">
           <button
             onClick={handleDemoToggle}
-            className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+            className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium transition-all ${
               demoActive
                 ? "bg-yellow-100 text-yellow-800 border border-yellow-300 hover:bg-yellow-200"
                 : "bg-gray-100 text-gray-500 border border-gray-200 hover:bg-gray-200 hover:text-gray-700"
@@ -184,7 +185,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           {demoActive && (
             <button
               onClick={handleResetWindow}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 transition-all"
+              className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 transition-all"
             >
               <RotateCcw className="w-3 h-3" />
               Reset
@@ -202,53 +203,45 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                aria-current={isActive ? "page" : undefined}
+                className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-300 ${
                   isActive
-                    ? "bg-primary-50 text-primary-600"
+                    ? "bg-primary-100 text-gray-900 translate-x-1"
                     : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                 }`}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className={`w-5 h-5 transition-transform duration-300 group-hover:scale-110 ${isActive ? "text-primary-600" : ""}`} />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        {/* User section */}
-        <div className="border-t border-gray-100 px-4 py-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-gray-200 rounded-full flex items-center justify-center text-sm font-semibold text-gray-600">
-              A
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">Admin User</p>
-              <p className="text-xs text-gray-500 truncate">admin@factory.com</p>
-            </div>
+        <div className="border-t border-gray-100 px-5 py-4 flex items-center gap-3">
+          <CodelixMark className="h-7 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-gray-900 truncate">{settings.companyName}</p>
+            <p className="text-xs text-gray-400">Powered by Codelix</p>
           </div>
-          <button className="mt-3 flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 transition-colors w-full">
-            <LogOut className="w-4 h-4" />
-            Logout
-          </button>
         </div>
       </aside>
 
       {/* Global Capture Alert Modal */}
-      <Modal isOpen={showPopup} onClose={() => setShowPopup(false)} title="Capture Window Open!">
+      <Modal isOpen={showPopup && pathname !== "/capture"} onClose={() => setShowPopup(false)} title="Capture window open">
         <div className="text-center py-4">
-          <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-sm ring-1 ring-red-50">
-            <Bell className="w-10 h-10 text-red-600 animate-pulse" />
+          <div className="relative w-36 h-36 mx-auto mb-6 grid place-items-center">
+            <span className="pulse-ring" /><span className="orbit" /><span className="orbit inner" />
+            <CodelixMark motion="live" className="h-14" />
           </div>
-          <h3 className="text-xl font-bold text-gray-900 mb-2">Capture Window Open!</h3>
           <p className="text-sm text-gray-500 mb-2 px-4">
             A new slot just opened. You have <strong>{windowMin} minutes</strong> to capture all active machines.
           </p>
-          <p className="text-xs text-red-500 font-semibold mb-4">Miss this window → slot marked as Missed.</p>
+          <p className="text-xs text-amber-600 font-medium mb-5">Machines not captured in time are marked as missed.</p>
           <button 
             onClick={() => { setShowPopup(false); router.push("/capture"); onClose(); }}
-            className="w-full px-4 py-3.5 bg-red-600 text-white rounded-lg font-bold text-base hover:bg-red-700 transition-colors shadow-sm tracking-wide"
+            className="btn-glow w-full px-4 py-3.5 bg-primary-600 text-white rounded-lg font-semibold text-base hover:bg-primary-700"
           >
-            Go to Capture Screen
+            Go to capture screen
           </button>
         </div>
       </Modal>

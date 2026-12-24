@@ -1,7 +1,10 @@
 "use client";
 
 import { useApp } from "@/lib/context";
+import BarChart from "@/components/BarChart";
+import CountUp from "@/components/CountUp";
 import Link from "next/link";
+import CodelixMark from "@/components/CodelixMark";
 import { useEffect, useState } from "react";
 import {
   CheckCircle, XCircle, Clock, AlertTriangle, Camera,
@@ -42,10 +45,10 @@ function SlotChip({ slot }: { slot: SlotInfo }) {
 
   if (slot.status === "missed") {
     return (
-      <div className={`${base} bg-red-50 border-red-300`} title={`Missed — window was ${slot.label} to ${slot.windowEnd.toLocaleTimeString()}`}>
-        <span className="text-[9px] font-bold text-red-500">{slot.shortLabel}</span>
+      <div className={`${base} bg-gray-50 border-gray-200`} title={`Missed — window was ${slot.label} to ${slot.windowEnd.toLocaleTimeString()}`}>
+        <span className="text-[9px] font-bold text-gray-400">{slot.shortLabel}</span>
         <XCircle className="w-3.5 h-3.5 text-red-400 my-0.5" />
-        <span className="text-[9px] text-red-400">miss</span>
+        <span className="text-[9px] text-gray-400">missed</span>
       </div>
     );
   }
@@ -70,56 +73,9 @@ function SlotChip({ slot }: { slot: SlotInfo }) {
   );
 }
 
-// ── Trend Chart ───────────────────────────────────────────────────────────
+// ── Trend points ──────────────────────────────────────────────────────────
 
 interface TrendPoint { label: string; value: number; sub: string }
-
-function TrendChart({ points, color }: { points: TrendPoint[]; color: string }) {
-  if (points.length === 0) {
-    return <p className="text-sm text-gray-400 text-center py-8">No data yet for this selection</p>;
-  }
-  const max = Math.max(...points.map((p) => p.value), 1);
-  const barW = Math.min(44, Math.floor(520 / points.length) - 6);
-
-  return (
-    <div className="overflow-x-auto">
-      <svg
-        viewBox={`0 0 ${Math.max(520, points.length * (barW + 8))} 220`}
-        className="w-full"
-        style={{ minWidth: points.length * (barW + 8) }}
-      >
-        {/* grid lines */}
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
-          const y = 160 * (1 - f) + 10;
-          return (
-            <g key={f}>
-              <line x1={36} x2="100%" y1={y} y2={y} stroke="#f3f4f6" strokeWidth={1} />
-              <text x={32} y={y + 4} textAnchor="end" fontSize={9} fill="#9ca3af">{Math.round(max * f)}</text>
-            </g>
-          );
-        })}
-        {/* bars + labels */}
-        {points.map((p, i) => {
-          const barH = Math.max(3, (p.value / max) * 150);
-          const x = 42 + i * (barW + 8);
-          const y = 170 - barH;
-          const mid = x + barW / 2;
-          return (
-            <g key={i}>
-              <rect x={x} y={y} width={barW} height={barH} rx={3} fill={color} opacity={0.82} />
-              <text x={mid} y={y - 3} textAnchor="middle" fontSize={9} fontWeight="bold" fill="#374151">{p.value}</text>
-              <text x={mid} y={185} textAnchor="middle" fontSize={9} fill="#6b7280" fontWeight="600">
-                {p.label.length > 7 ? p.label.slice(0, 7) + "…" : p.label}
-              </text>
-              <text x={mid} y={197} textAnchor="middle" fontSize={8} fill="#9ca3af">{p.sub}</text>
-            </g>
-          );
-        })}
-        <text x={36} y={215} fontSize={9} fill="#9ca3af" fontStyle="italic">pcs/hour</text>
-      </svg>
-    </div>
-  );
-}
 
 function buildTrendPoints(
   entries: ProductionEntry[],
@@ -164,9 +120,67 @@ function useWindowState(intervalMin: number, windowMin: number) {
   return state;
 }
 
+// Slots run from midnight, so start each row at its latest end
+const scrollToNow = (row: HTMLDivElement | null) => { if (row) row.scrollLeft = row.scrollWidth; };
+
 function fmt(secs: number) {
   const m = Math.floor(secs / 60), s = secs % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+// ── Window status hero ─────────────────────────────────────────────────────
+
+const RING = 2 * Math.PI * 54;
+
+function WindowHero({ open, secs, totalSecs, windowMin, waiting }: {
+  open: boolean; secs: number; totalSecs: number; windowMin: number; waiting: number;
+}) {
+  const left = Math.min(1, Math.max(0, secs / Math.max(totalSecs, 1)));
+  return (
+    <section className="card overflow-hidden mb-6 p-5 sm:p-8 flex items-center gap-5 sm:gap-10">
+      <div className="relative z-10 flex-1 min-w-0">
+        <p className={`inline-flex items-center gap-2 text-sm font-medium ${open ? "text-green-600" : "text-gray-500"}`}>
+          <span className="relative flex w-2.5 h-2.5">
+            {open && <span className="absolute inset-0 rounded-full bg-green-400 animate-ping" />}
+            <span className={`relative w-2.5 h-2.5 rounded-full ${open ? "bg-green-400" : "bg-gray-200"}`} />
+          </span>
+          {open ? "Capture window open" : "Between windows"}
+        </p>
+        <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tight text-gray-900 text-balance">
+          {open
+            ? waiting > 0 ? `${waiting} machine${waiting === 1 ? "" : "s"} to capture` : "Every machine is captured"
+            : "Next capture window is coming up"}
+        </h2>
+        <p className="mt-2 text-sm sm:text-base text-gray-500 max-w-md">
+          {open
+            ? "Take a photo of each display. AI reads the counts, cycle times and positions for you."
+            : `It stays open for ${windowMin} minutes, long enough to photograph each display.`}
+        </p>
+        {open && waiting > 0 && (
+          <Link href="/capture" className="btn-glow mt-5 inline-flex items-center gap-2 px-5 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-semibold text-sm transition-colors">
+            <Camera className="w-4 h-4" /> Start capturing
+          </Link>
+        )}
+      </div>
+
+      <div className="relative shrink-0 w-32 h-32 sm:w-56 sm:h-56 grid place-items-center">
+        {open && <span className="pulse-ring" />}
+        <span className="orbit" /><span className="orbit inner" />
+        <svg viewBox="0 0 120 120" className="absolute inset-[7%] -rotate-90" aria-hidden="true">
+          <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(148,178,255,.12)" strokeWidth="4" />
+          <circle
+            cx="60" cy="60" r="54" fill="none" strokeWidth="4" strokeLinecap="round"
+            stroke={open ? "#34d399" : "#3e7dfc"} strokeDasharray={RING} strokeDashoffset={RING * (1 - left)}
+            style={{ transition: "stroke-dashoffset 1s linear" }}
+          />
+        </svg>
+        <div className="flex flex-col items-center gap-1 sm:gap-3">
+          <CodelixMark motion="live" className="h-8 sm:h-16" />
+          <span className="font-mono text-base sm:text-2xl font-semibold tabular-nums text-gray-900">{fmt(secs)}</span>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 // ── Dashboard ──────────────────────────────────────────────────────────────
@@ -210,7 +224,9 @@ export default function Dashboard() {
   const allSlots = machineSlots.flatMap((ms) => ms.slots);
   const totalCaptured = allSlots.filter((s) => s.status === "captured").length;
   const totalMissed = allSlots.filter((s) => s.status === "missed").length;
-  const totalOpen = allSlots.filter((s) => s.status === "open").length;
+  // Only active machines can be captured
+  const totalOpen = machineSlots
+    .filter((ms) => ms.machine.status === "active" && ms.slots.some((s) => s.status === "open")).length;
 
   // void tick to suppress unused warning
   void tick;
@@ -226,7 +242,7 @@ export default function Dashboard() {
     <div>
       <div className="mb-4 hidden sm:flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Dashboard</h1>
           <p className="text-gray-500 mt-1">
             Today&apos;s slot status — Every {intervalMin}m · {windowMin}m window each
           </p>
@@ -242,66 +258,34 @@ export default function Dashboard() {
         {new Date().toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })} · Every {intervalMin}m · {windowMin}m window
       </p>
 
-      {/* Global window status banner */}
-      {windowState.open ? (
-        <div className="mb-5 bg-red-50 border-2 border-red-400 rounded-xl p-4">
-          <div className="flex items-center gap-3 mb-3 sm:mb-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-100 rounded-full flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 animate-pulse" />
-            </div>
-            <div className="flex-1">
-              <p className="font-bold text-red-700 text-base sm:text-lg">Capture Window is OPEN!</p>
-              <p className="text-xs sm:text-sm text-red-500">
-                {windowMin}-min window — closes in <span className="font-mono font-bold">{fmt(windowState.secs)}</span>.
-                Uncaptured machines → <strong>Missed</strong>.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/capture"
-            className="mt-3 sm:mt-0 sm:ml-4 block sm:inline-block text-center px-5 py-2.5 bg-red-600 text-white rounded-lg font-bold text-sm hover:bg-red-700 transition-colors sm:shrink-0"
-          >
-            Capture Now
-          </Link>
-        </div>
-      ) : (
-        <div className="mb-5 bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-center gap-3">
-          <div className="w-9 h-9 bg-white border border-gray-200 rounded-full flex items-center justify-center shrink-0">
-            <Clock className="w-4 h-4 text-gray-400" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-gray-700 text-sm">Next slot opens in <span className="font-mono text-primary-600">{fmt(windowState.secs)}</span></p>
-            <p className="text-xs text-gray-400">Window stays open {windowMin} min — capture all machines.</p>
-          </div>
-        </div>
-      )}
+      <WindowHero open={windowState.open} secs={windowState.secs} totalSecs={(windowState.open ? windowMin : intervalMin - windowMin) * 60} windowMin={windowMin} waiting={totalOpen} />
 
       {/* KPI row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+      <div className="stagger grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Slots Captured</p>
-          <p className="text-2xl font-bold text-green-700">{totalCaptured}</p>
+          <p className="text-2xl font-bold text-green-700"><CountUp value={totalCaptured} /></p>
           <p className="text-xs text-gray-400">today across all machines</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Slots Missed</p>
-          <p className={`text-2xl font-bold ${totalMissed > 0 ? "text-red-600" : "text-gray-400"}`}>{totalMissed}</p>
+          <p className={`text-2xl font-bold ${totalMissed > 0 ? "text-red-600" : "text-gray-400"}`}><CountUp value={totalMissed} /></p>
           <p className="text-xs text-gray-400">no capture in window</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Total Parts</p>
-          <p className="text-2xl font-bold text-blue-700">{totalParts.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-blue-700"><CountUp value={totalParts} /></p>
           <p className="text-xs text-gray-400">{productionEntries.length} captures</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <p className="text-xs text-gray-500 font-medium mb-1">Avg pcs/hr</p>
-          <p className="text-2xl font-bold text-primary-600">{avgPcsHr ?? "—"}</p>
+          <p className="text-2xl font-bold text-primary-600"><CountUp value={avgPcsHr ?? "—"} /></p>
           <p className="text-xs text-gray-400">{activeMachines.length} active machines · {locations.length} locations</p>
         </div>
       </div>
 
       {/* Per-machine slot grid */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 mb-6">
+      <div className="card p-4 sm:p-5 mb-6">
         <div className="flex items-start justify-between gap-2 mb-1">
           <h2 className="font-bold text-gray-900 text-base sm:text-lg">Today&apos;s Slots</h2>
           <div className="hidden sm:flex items-center gap-3 text-xs text-gray-400 flex-shrink-0">
@@ -329,7 +313,7 @@ export default function Dashboard() {
                 ? Math.round(3600 / lastEntry.cycleTimeSeconds) : null;
 
               return (
-                <div key={machine.id} className="border border-gray-100 rounded-xl p-4">
+                <div key={machine.id} className="border border-gray-100 bg-gray-50 rounded-xl p-4">
                   {/* Machine header */}
                   <div className="flex items-start justify-between mb-3 gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -375,7 +359,7 @@ export default function Dashboard() {
                   </div>
 
                   {/* Slot chips — scrollable row */}
-                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  <div className="flex gap-1.5 overflow-x-auto p-1 -mx-1" ref={scrollToNow}>
                     {slots.map((slot) => (
                       <SlotChip key={slot.index} slot={slot} />
                     ))}
@@ -440,7 +424,7 @@ export default function Dashboard() {
       </div>
 
       {/* Trend Chart */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 mb-6">
+      <div className="card p-4 sm:p-5 mb-6">
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 mb-4">
           <h2 className="font-bold text-gray-900 text-base sm:text-lg sm:flex-1">Production Trend</h2>
 
@@ -481,9 +465,10 @@ export default function Dashboard() {
           Last {Math.min(trendPoints.length, 15)} captures — pcs/hour calculated from cycle time
         </p>
 
-        <TrendChart
-          points={trendPoints}
-          color={trendType === "machine" ? "#6366f1" : "#10b981"}
+        <BarChart
+          key={`${trendType}-${activeTrendId}`}
+          bars={trendPoints}
+          color={trendType === "machine" ? "#3e7dfc" : "#22c1dc"}
         />
 
         {/* Summary row below chart */}
@@ -506,7 +491,7 @@ export default function Dashboard() {
 
       {/* Quick actions — hidden on mobile (bottom nav covers these) */}
       <div className="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Link href="/capture" className="bg-white rounded-xl border border-gray-200 p-5 hover:border-primary-200 hover:shadow-sm transition-all flex items-center gap-3">
+        <Link href="/capture" className="card p-5 hover:border-primary-200 hover:shadow-sm transition-all flex items-center gap-3">
           <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center shrink-0">
             <Camera className="w-5 h-5 text-primary-600" />
           </div>
@@ -518,7 +503,7 @@ export default function Dashboard() {
             <span className="ml-auto w-5 h-5 bg-red-500 text-white rounded-full text-xs font-bold flex items-center justify-center">{totalOpen}</span>
           )}
         </Link>
-        <Link href="/production" className="bg-white rounded-xl border border-gray-200 p-5 hover:border-primary-200 hover:shadow-sm transition-all flex items-center gap-3">
+        <Link href="/production" className="card p-5 hover:border-primary-200 hover:shadow-sm transition-all flex items-center gap-3">
           <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5 text-blue-600" />
           </div>
@@ -527,7 +512,7 @@ export default function Dashboard() {
             <p className="text-xs text-gray-500">Live view + timeline</p>
           </div>
         </Link>
-        <Link href="/charts" className="bg-white rounded-xl border border-gray-200 p-5 hover:border-primary-200 hover:shadow-sm transition-all flex items-center gap-3">
+        <Link href="/charts" className="card p-5 hover:border-primary-200 hover:shadow-sm transition-all flex items-center gap-3">
           <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center shrink-0">
             <Users className="w-5 h-5 text-green-600" />
           </div>

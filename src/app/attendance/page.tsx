@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import BarChart from "@/components/BarChart";
+import CountUp from "@/components/CountUp";
 import { CheckCircle, XCircle, Clock, TrendingUp, AlertCircle, ChevronDown } from "lucide-react";
 
 // ── Static demo data ────────────────────────────────────────────────────────
@@ -189,7 +191,7 @@ export default function AttendancePage() {
     <div>
       <div className="mb-4 hidden sm:flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Attendance</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Attendance</h1>
           <p className="text-gray-500 mt-1">Employee attendance tracking — last 10 days</p>
         </div>
         <span className="text-xs bg-blue-50 text-blue-600 px-3 py-1.5 rounded-full font-medium border border-blue-100">
@@ -198,58 +200,52 @@ export default function AttendancePage() {
       </div>
 
       {/* Today summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+      <div className="stagger grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div className="card p-4">
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle className="w-4 h-4 text-green-500" />
             <span className="text-xs text-gray-500 font-medium">Present Today</span>
           </div>
-          <p className="text-3xl font-bold text-green-700">{presentToday}</p>
+          <p className="text-3xl font-bold text-green-700"><CountUp value={presentToday} /></p>
           <p className="text-xs text-gray-400 mt-0.5">of {DEMO_EMPLOYEES.length} employees</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <div className="flex items-center gap-2 mb-2">
             <XCircle className="w-4 h-4 text-red-500" />
             <span className="text-xs text-gray-500 font-medium">Absent Today</span>
           </div>
-          <p className="text-3xl font-bold text-red-600">{absentToday}</p>
+          <p className="text-3xl font-bold text-red-600"><CountUp value={absentToday} /></p>
           <p className="text-xs text-gray-400 mt-0.5">needs coverage</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <div className="flex items-center gap-2 mb-2">
             <Clock className="w-4 h-4 text-yellow-500" />
             <span className="text-xs text-gray-500 font-medium">Late Today</span>
           </div>
-          <p className="text-3xl font-bold text-yellow-600">{lateToday}</p>
+          <p className="text-3xl font-bold text-yellow-600"><CountUp value={lateToday} /></p>
           <p className="text-xs text-gray-400 mt-0.5">arrived late</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-primary-500" />
             <span className="text-xs text-gray-500 font-medium">10-Day Rate</span>
           </div>
-          <p className="text-3xl font-bold text-primary-600">{overall.pct}%</p>
+          <p className="text-3xl font-bold text-primary-600"><CountUp value={overall.pct} />%</p>
           <p className="text-xs text-gray-400 mt-0.5">attendance rate</p>
         </div>
       </div>
 
       {/* Weekly chart */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-5">
+      <div className="card p-5 mb-5">
         <h2 className="font-bold text-gray-900 mb-4">Weekly Attendance — Employees Present per Day</h2>
-        <div className="flex items-end gap-3 h-32 px-2">
-          {weeklyData.map((d) => {
-            const pct = DEMO_EMPLOYEES.length > 0 ? d.value / DEMO_EMPLOYEES.length : 0;
-            const barH = Math.max(4, Math.round(pct * 100));
-            const color = pct >= 0.8 ? "#22c55e" : pct >= 0.6 ? "#eab308" : "#ef4444";
-            return (
-              <div key={d.date} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-xs font-bold text-gray-600">{d.value}</span>
-                <div className="w-full rounded-t-md" style={{ height: `${barH}%`, background: color, minHeight: 4 }} />
-                <span className="text-xs text-gray-400">{d.label}</span>
-              </div>
-            );
+        <BarChart
+          height={110}
+          max={DEMO_EMPLOYEES.length}
+          bars={weeklyData.map((d) => {
+            const pct = d.value / DEMO_EMPLOYEES.length;
+            return { label: d.label, value: d.value, color: pct >= 0.8 ? "#10b981" : pct >= 0.6 ? "#eab308" : "#ef4444" };
           })}
-        </div>
+        />
         <div className="flex items-center gap-4 mt-3 text-xs text-gray-400">
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-green-500 inline-block" /> ≥80% present</span>
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-yellow-400 inline-block" /> 60–79%</span>
@@ -258,7 +254,7 @@ export default function AttendancePage() {
       </div>
 
       {/* Shift filter + table */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="card p-5">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h2 className="font-bold text-gray-900">Employee Breakdown</h2>
           <div className="relative">
@@ -309,7 +305,7 @@ export default function AttendancePage() {
                     <p className={`text-xs font-bold text-right mb-1 ${s.pct >= 90 ? "text-green-600" : s.pct >= 75 ? "text-yellow-600" : "text-red-500"}`}>
                       {s.pct}%
                     </p>
-                    <HBar value={s.present} max={s.total} color={s.pct >= 90 ? "#22c55e" : s.pct >= 75 ? "#eab308" : "#ef4444"} />
+                    <HBar value={s.present} max={s.total} color={s.pct >= 90 ? "#10b981" : s.pct >= 75 ? "#eab308" : "#ef4444"} />
                   </div>
 
                   <ChevronDown className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -318,7 +314,7 @@ export default function AttendancePage() {
                 {/* Expanded detail */}
                 {isOpen && (
                   <div className="border-t border-gray-100 bg-gray-50 p-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                    <div className="stagger grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
                       <div className="bg-white rounded-lg p-3 text-center border border-gray-100">
                         <p className="text-xs text-gray-500">Present</p>
                         <p className="text-xl font-bold text-green-700">{s.present}</p>

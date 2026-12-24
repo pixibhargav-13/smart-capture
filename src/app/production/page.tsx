@@ -1,6 +1,7 @@
 "use client";
 
 import { useApp } from "@/lib/context";
+import CountUp from "@/components/CountUp";
 import {
   Clock, Camera, AlertCircle, Users, CheckCircle, Monitor,
   FileText, Gauge, Zap, Wrench, Timer, AlertOctagon, Target,
@@ -56,48 +57,48 @@ export default function ProductionPage() {
   return (
     <div>
       <div className="mb-4 hidden sm:block">
-        <h1 className="text-2xl font-bold text-gray-900">Production Live View</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Production Live View</h1>
         <p className="text-gray-500 mt-1">Real-time CNC data by Employee and Machine</p>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="stagger grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div className="card p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-gray-500 font-medium">Total Captures</span>
             <Camera className="w-5 h-5 text-gray-400" />
           </div>
-          <p className="text-3xl font-bold text-gray-900">{productionEntries.length}</p>
+          <p className="text-3xl font-bold text-gray-900"><CountUp value={productionEntries.length} /></p>
           <p className="text-sm text-gray-500 mt-1">photos analyzed</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="card p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-gray-500 font-medium">Total Parts</span>
             <TrendingUp className="w-5 h-5 text-gray-400" />
           </div>
-          <p className="text-3xl font-bold text-blue-700">{totalParts.toLocaleString()}</p>
+          <p className="text-3xl font-bold text-blue-700"><CountUp value={totalParts} /></p>
           <p className="text-sm text-gray-500 mt-1">pcs recorded</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="card p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-gray-500 font-medium">Active Employees</span>
             <Users className="w-5 h-5 text-gray-400" />
           </div>
-          <p className="text-3xl font-bold text-gray-900">{Object.keys(recentByEmployee).length}</p>
+          <p className="text-3xl font-bold text-gray-900"><CountUp value={Object.keys(recentByEmployee).length} /></p>
           <p className="text-sm text-gray-500 mt-1">operators tracked</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="card p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-gray-500 font-medium">Active Machines</span>
             <Monitor className="w-5 h-5 text-gray-400" />
           </div>
-          <p className="text-3xl font-bold text-primary-600">{Object.keys(byMachine).length}</p>
+          <p className="text-3xl font-bold text-primary-600"><CountUp value={Object.keys(byMachine).length} /></p>
           <p className="text-sm text-gray-500 mt-1">with data</p>
         </div>
       </div>
 
       {/* Operator Status */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+      <div className="card p-5 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-900">Operator Status</h2>
           <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
@@ -241,7 +242,7 @@ export default function ProductionPage() {
       </div>
 
       {/* Machine Timeline */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="card p-5">
         <h2 className="text-lg font-bold text-gray-900 mb-4">Capture Timeline by Machine</h2>
 
         {Object.entries(byMachine).length === 0 ? (

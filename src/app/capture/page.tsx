@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useApp } from "@/lib/context";
+import CodelixMark from "@/components/CodelixMark";
+import CountUp from "@/components/CountUp";
 import { extractCncData, preparePhoto } from "@/lib/ocr";
 import {
   Camera, CheckCircle, Clock, RotateCcw, Upload, Loader2,
@@ -196,11 +198,11 @@ export default function CapturePage() {
   return (
     <div>
       <div className="mb-4 hidden sm:block">
-        <h1 className="text-2xl font-bold text-gray-900">Capture</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Capture</h1>
         <p className="text-gray-500 mt-1">Take a photo — AI reads the CNC display and saves automatically</p>
       </div>
 
-      <div className="max-w-2xl">
+      <div className="max-w-2xl mx-auto">
 
         {/* ── Global window status bar (visible on select + capture steps) ── */}
         {(step === "select" || step === "capture") && (
@@ -251,7 +253,7 @@ export default function CapturePage() {
 
         {/* ── Step 1: Select Machine ── */}
         {step === "select" && (
-          <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+          <div className="card rise p-6 space-y-4">
             <h2 className="text-lg font-bold text-gray-900">Select Machine</h2>
             <select
               value={selectedMachine}
@@ -335,7 +337,7 @@ export default function CapturePage() {
             <button
               onClick={handleSelectMachine}
               disabled={!canProceed}
-              className="w-full px-4 py-2.5 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn-glow w-full px-4 py-3 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {!selectedMachine
                 ? "Select a machine first"
@@ -350,7 +352,7 @@ export default function CapturePage() {
 
         {/* ── Step 2: Capture ── */}
         {step === "capture" && (
-          <div className="space-y-4">
+          <div className="stagger space-y-4">
             {/* Live window countdown */}
             {windowOpen ? (
               <div className="bg-amber-50 border-2 border-amber-400 rounded-xl p-4 flex items-center gap-3">
@@ -372,7 +374,7 @@ export default function CapturePage() {
               </div>
             )}
 
-            <div className="bg-white rounded-xl border border-gray-200 p-6 text-center">
+            <div className="card p-6 text-center">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <Camera className="w-5 h-5 text-primary-600" />
                 <span className="font-bold text-gray-900">Ready for capture</span>
@@ -384,7 +386,7 @@ export default function CapturePage() {
               </p>
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+            <div className="card p-6 space-y-4">
               <h3 className="font-bold text-gray-900">Capture CNC Display Photo</h3>
               <button
                 type="button"
@@ -418,26 +420,41 @@ export default function CapturePage() {
 
         {/* ── Step 3: Processing ── */}
         {step === "processing" && (
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
-            {captureImage && (
-              <picture><img src={captureImage} alt="Processing" className="w-full rounded-lg max-h-48 object-contain bg-gray-50 mb-5" /></picture>
-            )}
-            <div className="text-center">
-              <Loader2 className="w-10 h-10 text-primary-600 animate-spin mx-auto mb-3" />
-              <h3 className="font-bold text-gray-900 mb-1">AI Reading CNC Display...</h3>
-              <p className="text-sm text-gray-500 mb-4">Extracting axis positions, program number, cycle time and more</p>
-              <div className="w-full bg-gray-100 rounded-full h-3 mb-2">
-                <div className="bg-primary-500 h-3 rounded-full transition-all duration-300" style={{ width: `${ocrProgress}%` }} />
+          <div className="card rise p-5 sm:p-6">
+            <div className="scan bg-gray-50 min-h-[220px]">
+              {captureImage && (
+                <picture><img src={captureImage} alt="Your photo being read" className="w-full max-h-80 object-contain" /></picture>
+              )}
+              <span className="scan-beam" />
+              <span className="scan-corner top-3 left-3 border-r-0 border-b-0 rounded-tl-lg" />
+              <span className="scan-corner top-3 right-3 border-l-0 border-b-0 rounded-tr-lg" />
+              <span className="scan-corner bottom-3 left-3 border-r-0 border-t-0 rounded-bl-lg" />
+              <span className="scan-corner bottom-3 right-3 border-l-0 border-t-0 rounded-br-lg" />
+            </div>
+            <div className="mt-6 flex items-center gap-4" role="status">
+              <CodelixMark motion="live" className="h-12 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900">Reading the display</h3>
+                <div className="mt-2 w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                  <div className="bg-primary-500 h-full rounded-full transition-all duration-700" style={{ width: `${ocrProgress}%` }} />
+                </div>
               </div>
-              <p className="text-xs text-gray-400">{ocrProgress}% complete</p>
+            </div>
+            <div className="stagger mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {["Parts made", "Target", "Cycle time", "Program", "Spindle", "Axis positions"].map((label) => (
+                <div key={label} className="rounded-lg border border-gray-100 p-3">
+                  <p className="text-xs text-gray-500">{label}</p>
+                  <div className="shimmer mt-2 h-4 rounded" />
+                </div>
+              ))}
             </div>
           </div>
         )}
 
         {/* ── Step 4: Review & Save ── */}
         {step === "review" && ocrResult && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
+          <div className="stagger space-y-4">
+            <div className="card p-5">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-bold text-gray-900">Captured Photo</h3>
                 {capturedAt && (
@@ -466,7 +483,7 @@ export default function CapturePage() {
               </div>
             )}
 
-            {!ocrError && <div className="bg-white rounded-xl border border-gray-200 p-5">
+            {!ocrError && <div className="card p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-gray-900">AI Extracted Data</h3>
                 <span className={`text-xs font-medium px-2 py-1 rounded-full ${
@@ -480,17 +497,17 @@ export default function CapturePage() {
               <div className="grid grid-cols-3 gap-3 mb-4">
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
                   <p className="text-xs font-medium text-blue-600 mb-1">Parts Made</p>
-                  <p className="text-2xl font-bold text-blue-900">{ocrResult.partsCount ?? "—"}</p>
+                  <p className="text-2xl font-bold text-blue-900"><CountUp value={ocrResult.partsCount ?? "—"} /></p>
                 </div>
                 <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
                   <p className="text-xs font-medium text-purple-600 mb-1">Target</p>
-                  <p className="text-2xl font-bold text-purple-900">{ocrResult.partGoal ?? "—"}</p>
+                  <p className="text-2xl font-bold text-purple-900"><CountUp value={ocrResult.partGoal ?? "—"} /></p>
                 </div>
                 <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
                   <p className="text-xs font-medium text-green-600 mb-1">Pcs / Hour</p>
                   <p className="text-2xl font-bold text-green-900">
-                    {ocrResult.cycleTimeSeconds && ocrResult.cycleTimeSeconds > 0
-                      ? Math.round(3600 / ocrResult.cycleTimeSeconds) : "—"}
+                    <CountUp value={ocrResult.cycleTimeSeconds && ocrResult.cycleTimeSeconds > 0
+                      ? Math.round(3600 / ocrResult.cycleTimeSeconds) : "—"} />
                   </p>
                 </div>
               </div>
@@ -595,7 +612,7 @@ export default function CapturePage() {
             </div>}
 
             {selectedMachine && (
-              <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
+              <div className="card p-4 flex items-center gap-3">
                 <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center shrink-0">
                   <TrendingUp className="w-5 h-5 text-green-600" />
                 </div>
@@ -628,7 +645,7 @@ export default function CapturePage() {
 
         {/* ── Step 5: Done ── */}
         {step === "done" && (
-          <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
+          <div className="card rise p-8 text-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="w-8 h-8 text-green-600" />
             </div>
