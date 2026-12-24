@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/lib/context";
 import { Save, Clock, Building2 } from "lucide-react";
 
@@ -11,12 +11,24 @@ export default function SettingsPage() {
   const [companyName, setCompanyName] = useState(settings.companyName);
   const [saved, setSaved] = useState(false);
 
-  const handleSave = () => {
+  // Settings arrive after the first render
+  useEffect(() => {
+    setInterval(settings.captureIntervalMinutes.toString());
+    setWindowMins(settings.captureWindowMinutes.toString());
+    setCompanyName(settings.companyName);
+  }, [settings]);
+
+  const handleSave = async () => {
     const mins = parseInt(interval);
     const win = parseInt(windowMins);
     if (isNaN(mins) || mins < 1) return;
     if (isNaN(win) || win < 1) return;
-    updateSettings({ captureIntervalMinutes: mins, captureWindowMinutes: win, companyName });
+    try {
+      await updateSettings({ captureIntervalMinutes: mins, captureWindowMinutes: win, companyName });
+    } catch (err) {
+      alert(`Settings were not saved: ${err instanceof Error ? err.message : "please try again"}`);
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

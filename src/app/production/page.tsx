@@ -446,7 +446,7 @@ export default function ProductionPage() {
                                 <details>
                                   <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">View photo</summary>
                                   <picture>
-                                    <img src={entry.captureImage} alt="CNC capture" className="mt-2 w-full max-h-48 object-contain bg-gray-50 rounded-lg" />
+                                    <img loading="lazy" src={entry.captureImage} alt="CNC capture" className="mt-2 w-full max-h-48 object-contain bg-gray-50 rounded-lg" />
                                   </picture>
                                 </details>
                               )}

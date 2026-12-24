@@ -143,6 +143,7 @@ interface AppState {
   productionEntries: ProductionEntry[];
   settings: Settings;
   loading: boolean;
+  loadError: string | null;
   addEmployee: (emp: Omit<Employee, "id">) => Promise<void>;
   updateEmployee: (id: string, emp: Partial<Employee>) => Promise<void>;
   deleteEmployee: (id: string) => Promise<void>;
@@ -170,6 +171,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [productionEntries, setProductionEntries] = useState<ProductionEntry[]>([]);
   const [settings, setSettings] = useState<Settings>({ captureIntervalMinutes: 60, captureWindowMinutes: 15, companyName: "Smart CNC Capture" });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -185,8 +187,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLocations(locs.map(normalizeLocation));
       setProductionEntries(prod.entries.map(normalizeEntry));
       setSettings({ captureIntervalMinutes: sett.captureIntervalMinutes, captureWindowMinutes: sett.captureWindowMinutes ?? 15, companyName: sett.companyName });
+      setLoadError(null);
     } catch (err) {
-      console.error("Failed to load data from backend:", err);
+      setLoadError(err instanceof Error ? err.message : "Could not load data");
+      console.error("Failed to load data:", err);
     } finally {
       setLoading(false);
     }
@@ -280,7 +284,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      employees, machines, locations, productionEntries, settings, loading,
+      employees, machines, locations, productionEntries, settings, loading, loadError,
       addEmployee, updateEmployee, deleteEmployee,
       addMachine, updateMachine, deleteMachine,
       addLocation, updateLocation, deleteLocation,

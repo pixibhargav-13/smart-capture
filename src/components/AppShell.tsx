@@ -4,6 +4,7 @@ import { useState, ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Sidebar from "./Sidebar";
+import { useApp } from "@/lib/context";
 import { Menu, LayoutDashboard, BarChart3, Camera, LineChart, MoreHorizontal } from "lucide-react";
 
 const PAGE_TITLES: Record<string, string> = {
@@ -28,6 +29,7 @@ const bottomNavItems = [
 export default function AppShell({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const { loadError, refresh } = useApp();
   const pageTitle = PAGE_TITLES[pathname] ?? "";
 
   return (
@@ -50,7 +52,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </span>
         </header>
 
-        <main className="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">{children}</main>
+        <main className="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
+          {loadError && (
+            <div role="alert" className="mb-4 p-4 bg-red-50 border-2 border-red-400 rounded-xl text-sm text-red-700">
+              <p className="font-bold">Could not load your data</p>
+              <p className="mt-0.5">{loadError}</p>
+              <button onClick={() => refresh()} className="mt-2 font-semibold underline">Try again</button>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
 
       {/* Bottom navigation — mobile only */}

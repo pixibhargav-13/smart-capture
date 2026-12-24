@@ -79,6 +79,19 @@ Return JSON in this exact format:
   "confidence_notes": <string explaining what you could/couldn't read>
 }`;
 
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+
+// Allow slow AI replies (seconds)
+export const maxDuration = 60;
+
+function describeGeminiError(status: number): string {
+  if (status === 429) return "The free AI limit has been reached. Wait a minute and try again.";
+  if (status === 400 || status === 401 || status === 403)
+    return `The AI service rejected the request (${status}). Check GEMINI_API_KEY on the server.`;
+  if (status === 404) return `The AI model "${GEMINI_MODEL}" is not available. Set GEMINI_MODEL to a current one.`;
+  return `The AI service is unavailable (${status}). Please try again.`;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { image, mimeType } = await request.json();
@@ -87,58 +100,61 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
 
-    // Strip the data:image/... prefix if present
-    const base64Data = image.includes(",") ? image.split(",")[1] : image;
-    const mediaType = mimeType || "image/png";
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error("GEMINI_API_KEY is not set");
+      return NextResponse.json(
+        { error: "Photo reading is not set up: GEMINI_API_KEY is missing on the server." },
+        { status: 500 }
+      );
+    }
+
+    // Prefer the type in the data URL prefix: it describes the bytes actually sent
+    const prefix = /^data:([^;,]+)[^,]*,/.exec(image);
+    const base64Data = prefix ? image.slice(prefix[0].length) : image;
+    const mediaType = prefix?.[1] || mimeType || "image/png";
 
     const response = await fetch(
-      "https://models.inference.ai.azure.com/chat/completions",
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+          "x-goog-api-key": apiKey,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "gpt-4o",
-          messages: [
-            {
-              role: "system",
-              content: SYSTEM_PROMPT,
-            },
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [
             {
               role: "user",
-              content: [
-                {
-                  type: "image_url",
-                  image_url: {
-                    url: `data:${mediaType};base64,${base64Data}`,
-                    detail: "high",
-                  },
-                },
-                {
-                  type: "text",
-                  text: USER_PROMPT,
-                },
+              parts: [
+                { inlineData: { mimeType: mediaType, data: base64Data } },
+                { text: USER_PROMPT },
               ],
             },
           ],
-          max_tokens: 1024,
+          generationConfig: {
+            responseMimeType: "application/json",
+            // Thinking tokens count towards this limit, so leave plenty of room
+            maxOutputTokens: 8192,
+          },
         }),
       }
     );
 
     if (!response.ok) {
       const errText = await response.text();
-      console.error("GitHub Models error:", errText);
+      console.error(`Gemini API error ${response.status}:`, errText);
       return NextResponse.json(
-        { error: `GitHub Models API error: ${response.status} - ${errText}` },
-        { status: 500 }
+        { error: describeGeminiError(response.status) },
+        { status: 502 }
       );
     }
 
     const data = await response.json();
-    const text = data.choices?.[0]?.message?.content ?? "";
+    const parts: { text?: string; thought?: boolean }[] =
+      data.candidates?.[0]?.content?.parts ?? [];
+    const text = parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
 
     // Parse the JSON response
     let parsed;
@@ -149,11 +165,15 @@ export async function POST(request: NextRequest) {
       }
       parsed = JSON.parse(jsonStr);
     } catch {
-      return NextResponse.json({
-        raw: text,
-        error: "Failed to parse structured data",
-        parts_count: null,
-      });
+      console.error(
+        "Gemini returned unusable output:",
+        data.candidates?.[0]?.finishReason ?? data.promptFeedback?.blockReason,
+        text.slice(0, 500)
+      );
+      return NextResponse.json(
+        { error: "The AI reply could not be read. Please try again." },
+        { status: 502 }
+      );
     }
 
     // Normalize cycle_time_seconds — accept legacy "cycle_time" string as fallback
