@@ -173,6 +173,8 @@ export default function CapturePage() {
         displayReadable: ocrResult?.displayReadable ?? false,
       });
       setStep("done");
+    } catch (err) {
+      alert(`The entry was not saved: ${err instanceof Error ? err.message : "please try again"}`);
     } finally {
       setSaving(false);
     }

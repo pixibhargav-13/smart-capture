@@ -1,8 +1,7 @@
-// Central API client for the Smart CNC Capture backend
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+// Client for this site's own API routes (src/app/api)
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(path, {
     headers: { "Content-Type": "application/json", ...options?.headers },
     ...options,
   });
@@ -14,7 +13,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export interface Employee {
-  _id: string;
+  id: string;
   name: string;
   email: string;
   phone: string;
@@ -23,25 +22,25 @@ export interface Employee {
 }
 
 export interface Machine {
-  _id: string;
+  id: string;
   name: string;
   type: string;
-  locationId: string | { _id: string; name: string } | null;
-  operatorId: string | { _id: string; name: string; email: string } | null;
+  locationId: string | null;
+  operatorId: string | null;
   status: "active" | "idle" | "maintenance";
   lastUpdate: string;
   createdAt: string;
 }
 
 export interface Location {
-  _id: string;
+  id: string;
   name: string;
   description: string;
   createdAt: string;
 }
 
 export interface ProductionEntry {
-  _id: string;
+  id: string;
   machineId: string;
   machineName: string;
   operatorName: string;
@@ -71,28 +70,14 @@ export interface ProductionEntry {
 }
 
 export interface Settings {
-  _id: string;
   captureIntervalMinutes: number;
   captureWindowMinutes: number;
   companyName: string;
 }
 
-export interface ProductionStats {
-  totalEntries: number;
-  todayEntries: number;
-  totalParts: number;
-}
-
-export interface IntervalCount {
-  _id: { machineId: string; operatorName: string };
-  captures: number;
-  totalParts: number;
-}
-
 export const employeesApi = {
   getAll: () => request<Employee[]>("/api/employees"),
-  getById: (id: string) => request<Employee>(`/api/employees/${id}`),
-  create: (data: Omit<Employee, "_id" | "createdAt">) =>
+  create: (data: Omit<Employee, "id" | "createdAt">) =>
     request<Employee>("/api/employees", { method: "POST", body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Employee>) =>
     request<Employee>(`/api/employees/${id}`, { method: "PUT", body: JSON.stringify(data) }),
@@ -102,8 +87,7 @@ export const employeesApi = {
 
 export const machinesApi = {
   getAll: () => request<Machine[]>("/api/machines"),
-  getById: (id: string) => request<Machine>(`/api/machines/${id}`),
-  create: (data: Omit<Machine, "_id" | "createdAt">) =>
+  create: (data: Omit<Machine, "id" | "createdAt">) =>
     request<Machine>("/api/machines", { method: "POST", body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Machine>) =>
     request<Machine>(`/api/machines/${id}`, { method: "PUT", body: JSON.stringify(data) }),
@@ -113,8 +97,7 @@ export const machinesApi = {
 
 export const locationsApi = {
   getAll: () => request<Location[]>("/api/locations"),
-  getById: (id: string) => request<Location>(`/api/locations/${id}`),
-  create: (data: Omit<Location, "_id" | "createdAt">) =>
+  create: (data: Omit<Location, "id" | "createdAt">) =>
     request<Location>("/api/locations", { method: "POST", body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Location>) =>
     request<Location>(`/api/locations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
@@ -123,26 +106,10 @@ export const locationsApi = {
 };
 
 export const productionApi = {
-  getAll: (params?: { machineId?: string; operatorName?: string; limit?: number; page?: number; from?: string; to?: string }) => {
-    const qs = new URLSearchParams();
-    if (params?.machineId) qs.set("machineId", params.machineId);
-    if (params?.operatorName) qs.set("operatorName", params.operatorName);
-    if (params?.limit) qs.set("limit", String(params.limit));
-    if (params?.page) qs.set("page", String(params.page));
-    if (params?.from) qs.set("from", params.from);
-    if (params?.to) qs.set("to", params.to);
-    return request<{ entries: ProductionEntry[]; total: number; page: number; limit: number }>(
-      `/api/production?${qs.toString()}`
-    );
-  },
-  getStats: () => request<ProductionStats>("/api/production/stats"),
-  getIntervalCounts: (intervalMinutes: number) =>
-    request<IntervalCount[]>(`/api/production/interval-counts?intervalMinutes=${intervalMinutes}`),
-  getById: (id: string) => request<ProductionEntry>(`/api/production/${id}`),
-  create: (data: Omit<ProductionEntry, "_id" | "createdAt">) =>
+  getAll: ({ limit }: { limit: number }) =>
+    request<{ entries: ProductionEntry[] }>(`/api/production?limit=${limit}`),
+  create: (data: Omit<ProductionEntry, "id" | "createdAt">) =>
     request<ProductionEntry>("/api/production", { method: "POST", body: JSON.stringify(data) }),
-  delete: (id: string) =>
-    request<{ message: string }>(`/api/production/${id}`, { method: "DELETE" }),
 };
 
 export const settingsApi = {
