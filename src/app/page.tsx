@@ -97,7 +97,7 @@ function buildTrendPoints(
           ? Math.round(e.partsCount / (intervalMin / 60))
           : 0;
       const d = new Date(e.capturedAt);
-      const label = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const label = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
       const sub = d.toLocaleDateString([], { month: "short", day: "numeric" });
       return { label, value: pcsHr, sub };
     });

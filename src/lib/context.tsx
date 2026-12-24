@@ -43,7 +43,7 @@ export interface ProductionEntry {
   programRemainder?: string | null;
   programProgressPercent?: number | null;
   captureImage?: string;
-  ocrData?: string;
+  ocrData?: string; // sent when saving; not included in loaded entries
   axisPositions: { axis: string; value: string }[];
   machineCoordinates: { axis: string; value: string }[];
   distToGo: { axis: string; value: string }[];
@@ -121,7 +121,6 @@ function normalizeEntry(e: any): ProductionEntry {
     programRemainder: e.programRemainder ?? null,
     programProgressPercent: e.programProgressPercent ?? null,
     captureImage: e.captureImage ?? undefined,
-    ocrData: e.ocrData ?? undefined,
     axisPositions: e.axisPositions ?? [],
     machineCoordinates: e.machineCoordinates ?? [],
     distToGo: e.distToGo ?? [],
@@ -179,7 +178,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         employeesApi.getAll(),
         machinesApi.getAll(),
         locationsApi.getAll(),
-        productionApi.getAll({ limit: 100 }),
+        productionApi.getAll({ limit: 1000 }),
         settingsApi.get(),
       ]);
       setEmployees(emps.map(normalizeEmployee));

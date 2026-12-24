@@ -31,6 +31,12 @@ const FIELDS = {
   ocrData: textOrNull,
 };
 
+// Everything but ocr_data, a copy of the readings kept for audit that would double the size of the list
+const LIST_COLUMNS = `id, photo_path, created_at, ${Object.keys(FIELDS)
+  .filter((f) => f !== "ocrData")
+  .map((f) => f.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`))
+  .join(", ")}`;
+
 function present({ photo_path, ...row }: Record<string, unknown>) {
   return { ...toCamel(row), captureImage: photo_path ? `/api/production/${row.id}/photo` : null };
 }
@@ -39,8 +45,8 @@ export const GET = (request: NextRequest) =>
   handle(async () => {
     const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get("limit")) || 100, 1), 1000);
     const rows = unwrap(
-      await db().from("production_entries").select().order("captured_at", { ascending: false }).limit(limit)
-    );
+      await db().from("production_entries").select(LIST_COLUMNS).order("captured_at", { ascending: false }).limit(limit)
+    ) as unknown as Record<string, unknown>[];
     return { entries: rows.map(present) };
   });
 
